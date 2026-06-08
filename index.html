@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FY26 CEF Weekly Monitoring Dashboard</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f5f7fa; color: #333; }
+        .header { background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%); color: white; padding: 20px; text-align: center; }
+        .header h1 { font-size: 24px; margin-bottom: 5px; }
+        .header p { font-size: 14px; opacity: 0.9; }
+
+        .nav-tabs { display: flex; background: white; border-bottom: 2px solid #e0e0e0; overflow-x: auto; }
+        .nav-tab { padding: 12px 20px; cursor: pointer; border: none; background: none; font-size: 13px; font-weight: 600; color: #666; white-space: nowrap; }
+        .nav-tab:hover { color: #2a5298; background: #f0f4f8; }
+        .nav-tab.active { color: #2a5298; border-bottom: 3px solid #2a5298; background: #f0f4f8; }
+
+        .container { padding: 20px; max-width: 1400px; margin: 0 auto; }
+        .controls { background: white; padding: 15px; border-radius: 8px; margin-bottom: 20px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); display: flex; gap: 15px; flex-wrap: wrap; align-items: center; }
+        .controls label { font-weight: 600; font-size: 13px; color: #555; }
+        .controls select, .controls input { padding: 8px 12px; border: 1px solid #ddd; border-radius: 4px; font-size: 13px; }
+        .controls button { padding: 8px 16px; background: #2a5298; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: 600; font-size: 13px; }
+        .controls button:hover { background: #1e3c72; }
+        .controls button.secondary { background: #28a745; }
+        .controls button.danger { background: #dc3545; }
+        .controls button.warning { background: #ff9800; }
+
+        table { width: 100%; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 4px rgba(0,0,0,0.05); font-size: 12px; border-collapse: collapse; }
+        th { background: #1e3c72; color: white; padding: 10px 8px; text-align: center; font-weight: 600; font-size: 11px; position: sticky; top: 0; z-index: 10; }
+        td { padding: 8px; border-bottom: 1px solid #eee; text-align: center; }
+        td.indicator { text-align: left; font-weight: 600; font-size: 11px; }
+        td.snu { font-weight: 600; color: #2a5298; }
+        td.cef { font-weight: 600; }
+
+        .input-cell { width: 60px; padding: 4px; border: 2px solid #ffc107; border-radius: 3px; text-align: center; font-size: 12px; font-weight: 600; background: #fffde7; }
+        .input-cell:focus { outline: none; border-color: #ff9800; }
+        .select-cell { width: 100px; padding: 4px; border: 2px solid #ffc107; border-radius: 3px; font-size: 11px; background: #fffde7; }
+        .backlog { color: #c62828; font-weight: 700; background: #ffebee; padding: 2px 6px; border-radius: 3px; }
+        .target { color: #1565c0; font-weight: 600; }
+        .actual { color: #2e7d32; font-weight: 700; }
+        .pct-good { background: #c8e6c9; color: #1b5e20; padding: 2px 6px; border-radius: 3px; font-weight: 700; }
+        .pct-warning { background: #ffe0b2; color: #e65100; padding: 2px 6px; border-radius: 3px; font-weight: 700; }
+        .pct-danger { background: #ffcdd2; color: #b71c1c; padding: 2px 6px; border-radius: 3px; font-weight: 700; }
+        .week-header { background: #f57c00 !important; color: white !important; }
+        .month-jun { background: #e65100 !important; }
+        .month-jul { background: #2e7d32 !important; }
+        .month-aug { background: #1565c0 !important; }
+        .cef-wassihun { border-left: 4px solid #1565c0; }
+        .cef-sintayehu { border-left: 4px solid #5c6bc0; }
+        .cef-enatnesh { border-left: 4px solid #2e7d32; }
+        .cef-eliyas { border-left: 4px solid #66bb6a; }
+        .cef-zewdu { border-left: 4px solid #e65100; }
+        .cef-bethelham { border-left: 4px solid #ff9800; }
+        .hidden { display: none; }
+        .section-title { font-size: 18px; font-weight: 700; color: #1e3c72; margin: 25px 0 15px 0; padding-bottom: 8px; border-bottom: 2px solid #e0e0e0; }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 20px; }
+        .stat-card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); text-align: center; }
+        .stat-card h3 { font-size: 12px; color: #888; text-transform: uppercase; margin-bottom: 8px; }
+        .stat-card .value { font-size: 28px; font-weight: 700; color: #2a5298; }
+        .scorecard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 20px; }
+        .scorecard { background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        .scorecard-header { padding: 15px; color: white; font-weight: 700; font-size: 16px; }
+        .scorecard-body { padding: 15px; }
+        .scorecard-stat { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #eee; }
+        .heatmap-cell { width: 40px; height: 30px; display: inline-flex; align-items: center; justify-content: center; border-radius: 3px; font-size: 11px; font-weight: 700; margin: 1px; }
+        .toast { position: fixed; bottom: 20px; right: 20px; background: #2e7d32; color: white; padding: 12px 20px; border-radius: 4px; display: none; z-index: 1000; }
+        .toast.show { display: block; }
+        .panel { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin-bottom: 20px; }
+        .backlog-item { display: flex; align-items: center; gap: 15px; padding: 10px; border-bottom: 1px solid #eee; flex-wrap: wrap; }
+        .backlog-badge { background: #c62828; color: white; padding: 4px 10px; border-radius: 12px; font-size: 12px; font-weight: 700; }
+        .login-box { max-width: 400px; margin: 50px auto; background: white; padding: 40px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); text-align: center; }
+        .login-box h2 { color: #1e3c72; margin-bottom: 20px; }
+        .login-box input { width: 100%; padding: 12px; margin: 10px 0; border: 2px solid #ddd; border-radius: 6px; font-size: 16px; }
+        .login-box button { width: 100%; padding: 14px; background: #2a5298; color: white; border: none; border-radius: 6px; font-size: 16px; font-weight: 700; cursor: pointer; }
+        .login-box button:hover { background: #1e3c72; }
+        .login-box .cef-link { margin-top: 20px; color: #666; font-size: 14px; }
+        .login-box .cef-link a { color: #2a5298; font-weight: 600; cursor: pointer; text-decoration: underline; }
+        .table-scroll { overflow-x: auto; }
+        .variance-positive { color: #2e7d32; }
+        .variance-negative { color: #c62828; font-weight: 700; }
+        @media print { .nav-tabs, .controls, .toast, .login-box { display: none; } .container { padding: 10px; } }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🏥 FY26 CEF Weekly Monitoring Dashboard</h1>
+        <p>June W2 - August W4 | 6 CEFs | Individual Target Assignment | Real-time Backlog Tracking</p>
+    </div>
+
+    <!-- Login Panel -->
+    <div id="loginPanel" class="container">
+        <div class="login-box">
+            <h2>🔐 Admin Login</h2>
+            <p style="color:#666;margin-bottom:20px">Enter password to access full editing features</p>
+            <input type="password" id="adminPassword" placeholder="Enter admin password..." onkeypress="if(event.key==='Enter')login()">
+            <button onclick="login()">Login as Admin</button>
+            <div class="cef-link">
+                <p>👀 <a onclick="initCEF()">CEF View (No Login Required)</a></p>
+                <p style="font-size:12px;color:#999;margin-top:10px">CEFs can only see progress, cannot edit data</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin Panel -->
+    <div id="adminPanel" class="hidden">
+        <div class="nav-tabs">
+            <button class="nav-tab active" onclick="showAdminTab('adminMaster')">📊 Master Tracker</button>
+            <button class="nav-tab" onclick="showAdminTab('adminBacklog')">🚨 Backlog Manager</button>
+            <button class="nav-tab" onclick="showAdminTab('adminSNU')">🏥 SNU Summary</button>
+            <button class="nav-tab" onclick="showAdminTab('adminScorecards')">👤 CEF Scorecards</button>
+            <button class="nav-tab" onclick="showAdminTab('adminHeatmap')">🔥 Weekly Heatmap</button>
+            <button class="nav-tab" onclick="showAdminTab('adminData')">💾 Data Management</button>
+            <button class="nav-tab" style="margin-left:auto;color:#dc3545" onclick="logout()">🚪 Logout</button>
+        </div>
+        <div class="container">
+            <div id="adminMaster" class="admin-tab-content">
+                <div class="controls">
+                    <label>Filter SNU:</label>
+                    <select id="adminFilterSNU" onchange="renderAdminMaster()"><option value="all">All</option><option value="Mizan Aman">Mizan Aman</option><option value="Tepi">Tepi</option><option value="Bonga">Bonga</option></select>
+                    <label>Filter CEF:</label>
+                    <select id="adminFilterCEF" onchange="renderAdminMaster()"><option value="all">All</option><option value="Wassihun">Wassihun</option><option value="Sintayehu">Sintayehu</option><option value="Enatnesh">Enatnesh</option><option value="Eliyas">Eliyas</option><option value="Zewdu">Zewdu</option><option value="Bethelham">Bethelham</option></select>
+                    <label>Search:</label>
+                    <input type="text" id="adminSearch" placeholder="Indicator name..." onkeyup="renderAdminMaster()">
+                    <button onclick="saveData()">💾 Save Data</button>
+                    <button class="secondary" onclick="exportToExcel()">📥 Export Excel</button>
+                </div>
+                <div id="adminMasterTable"></div>
+            </div>
+            <div id="adminBacklog" class="admin-tab-content hidden">
+                <div class="controls">
+                    <button onclick="autoAssignBacklog()">🔄 Auto-Assign Backlog</button>
+                    <button class="secondary" onclick="saveData()">💾 Save</button>
+                </div>
+                <div id="adminBacklogPanel"></div>
+            </div>
+            <div id="adminSNU" class="admin-tab-content hidden">
+                <div id="adminSNUPanel"></div>
+            </div>
+            <div id="adminScorecards" class="admin-tab-content hidden">
+                <div id="adminScorecardsPanel"></div>
+            </div>
+            <div id="adminHeatmap" class="admin-tab-content hidden">
+                <div id="adminHeatmapPanel"></div>
+            </div>
+            <div id="adminData" class="admin-tab-content hidden">
+                <div class="controls">
+                    <button onclick="exportToFile()">📤 Export JSON</button>
+                    <button class="secondary" onclick="importFromFile()">📥 Import JSON</button>
+                    <button class="danger" onclick="clearAllData()">🗑️ Clear All Data</button>
+                </div>
+                <div class="panel">
+                    <h3>Data Management Instructions</h3>
+                    <p><strong>Export JSON:</strong> Downloads all data as JSON file. Share this file with other admins.</p>
+                    <p><strong>Import JSON:</strong> Load data from JSON file. Use this to sync data between devices.</p>
+                    <p><strong>Clear All:</strong> Resets all data to defaults. Cannot be undone!</p>
+                    <p style="margin-top:15px;color:#666">Data auto-saves to browser every 2 seconds. Manual export recommended before closing browser.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CEF View (Read Only) -->
+    <div id="cefView" class="hidden">
+        <div class="nav-tabs">
+            <button class="nav-tab active" onclick="showCEFTab('cefDashboard')">📊 Dashboard</button>
+            <button class="nav-tab" onclick="showCEFTab('cefHeatmap')">🔥 Heatmap</button>
+            <button class="nav-tab" style="margin-left:auto" onclick="logout()">🔐 Admin Login</button>
+        </div>
+        <div class="container">
+            <div id="cefDashboard" class="cef-tab-content">
+                <div id="cefDashboardCards"></div>
+                <div id="cefDetail" class="hidden">
+                    <div class="controls">
+                        <button onclick="backToCEFDashboard()">← Back to Dashboard</button>
+                        <span id="cefDetailName" style="font-weight:700;font-size:16px;color:#1e3c72"></span>
+                    </div>
+                    <div id="cefDetailContent"></div>
+                </div>
+            </div>
+            <div id="cefHeatmap" class="cef-tab-content hidden">
+                <div id="cefHeatmapPanel"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast">Data saved!</div>
+
+    <script src="js/data.js"></script>
+    <script src="js/admin.js"></script>
+    <script src="js/cef.js"></script>
+    <script>
+        function login() {
+            const pass = document.getElementById('adminPassword').value;
+            if (pass === ADMIN_PASS) {
+                isAdmin = true;
+                initAdmin();
+            } else {
+                alert('Incorrect password!');
+            }
+        }
+
+        // Load data on startup
+        loadData();
+    </script>
+</body>
+</html>
